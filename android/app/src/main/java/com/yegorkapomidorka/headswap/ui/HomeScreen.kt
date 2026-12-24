@@ -24,6 +24,7 @@ import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.AaServerCheck
 import com.yegorkapomidorka.headswap.aa.BridgeMode
+import com.yegorkapomidorka.headswap.aaserver.HeadUnitServer
 import com.yegorkapomidorka.headswap.diag.DiagFeedback
 import com.yegorkapomidorka.headswap.diag.DiagRunner
 import com.yegorkapomidorka.headswap.diag.KnownIssues
@@ -124,7 +125,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         syncMode()
         refreshHelpBadge()
         // открыли экран: проверяем сервер ГУ короткой сессией (в режиме «Свой лаунчер» порт 5277 не нужен)
-        if (!desktopMode) AaServerCheck.wantAuto()
+        if (!desktopMode && !HeadUnitServer.shared.willStart) AaServerCheck.wantAuto()
         tick()
     }
 

@@ -216,6 +216,20 @@
             </intent-filter>
         </service>
 
+        <!-- fork: presses the head unit server item in Android Auto's menu (docs/FORK.md) -->
+        <service
+            android:name=".aaserver.ServerTapService"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/server_tap_service" />
+        </service>
+
         <!-- производитель рабочего стола (виртуальный экран) в отдельном процессе: его гибель не обрывает активацию в главном -->
         <service
             android:name=".dex.DelegatedDesktopService"

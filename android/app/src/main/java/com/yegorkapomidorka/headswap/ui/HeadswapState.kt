@@ -9,6 +9,7 @@ import com.yegorkapomidorka.headswap.aa.AaCreds
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.AaServerCheck
 import com.yegorkapomidorka.headswap.aa.AaState
+import com.yegorkapomidorka.headswap.aaserver.HeadUnitServer
 
 /** Сводка состояния для главного экрана и уведомления. Чистая логика без Android: считается из Inputs. */
 enum class Phase { OFF, WAITING, CONNECTED, RECONNECTING, PARKED, ERROR }
@@ -72,6 +73,8 @@ class Inputs(
     val refusedFresh: Boolean = false,
     /** Идёт автопроба сервера ГУ (короткая сессия AA, ~1 с). */
     val serverChecking: Boolean = false,
+    /** Fork: the head unit server is switched on automatically, so the person is not asked to do it. */
+    val autoServer: Boolean = false,
 )
 
 object HomeLogic {
@@ -94,10 +97,10 @@ object HomeLogic {
         val st = i.aaStatus
         val reconnecting = i.bridgeRunning && "USB потерян" in st
         val connected = i.bridgeRunning && st.startsWith("мост: AA -> CarLife")
-        val refused = i.bridgeRunning && "жду сервер ГУ" in st
+        val refused = i.bridgeRunning && !i.autoServer && "жду сервер ГУ" in st
         val total = if (i.graceTotalS > 0) i.graceTotalS else 8
         // кабель есть, мост пробует подключиться, а сервер, который раньше работал, не отвечает на настоящие попытки
-        val serverDown = i.bridgeRunning && i.serverWorked && (i.refusedForMs >= REFUSED_DOWN_MS || i.versionHangs >= HANGS_DOWN)
+        val serverDown = i.bridgeRunning && !i.autoServer && i.serverWorked && (i.refusedForMs >= REFUSED_DOWN_MS || i.versionHangs >= HANGS_DOWN)
         return when {
             i.setupError != null && !i.bridgeRunning -> state(
                 Phase.ERROR, Tone.ERR, HeroIcon.ALERT, UiText.res(R.string.home_title_no_bridge), i.setupError,
@@ -158,13 +161,21 @@ object HomeLogic {
             )
             i.bridgeRunning -> state(
                 Phase.WAITING, Tone.PRI, HeroIcon.PLUG, UiText.res(R.string.home_title_connecting),
-                UiText.res(if ("отключился" in st) R.string.home_sub_aa_dropped else R.string.home_sub_cable_ok),
+                UiText.res(if ("отключился" in st && !i.autoServer) R.string.home_sub_aa_dropped else R.string.home_sub_cable_ok),
                 listOf(
                     StageState.ACTIVE to UiText.res(R.string.home_stage_connecting),
                     if (i.protocolKnown) StageState.DONE to CARLIFE else StageState.ACTIVE to UiText.res(R.string.home_stage_handshake),
                     StageState.PEND to NONE, StageState.PEND to NONE, StageState.PEND to NONE,
                 ),
                 notifText = UiText.res(R.string.notif_cable_waiting),
+            )
+            i.autoServer -> state(
+                Phase.WAITING, Tone.PRI, HeroIcon.PLUG, UiText.res(R.string.home_title_ready), UiText.res(R.string.home_sub_ready),
+                listOf(
+                    StageState.PEND to NONE, StageState.ACTIVE to UiText.res(R.string.home_stage_wait_cable), StageState.PEND to NONE,
+                    StageState.PEND to NONE, StageState.PEND to NONE,
+                ),
+                notifText = UiText.res(R.string.notif_parked_unknown),
             )
             i.serverRunning == false -> offState()
             i.ended -> parkedState(i.serverRunning == true)
@@ -335,6 +346,7 @@ object HeadswapStatus {
             versionHangs = AaState.serverFailures.versionHangs,
             serverWorked = serverWorked,
             refusedFresh = AaState.serverFailures.refusedFresh,
+            autoServer = HeadUnitServer.shared.willStart,
         )
     }
 

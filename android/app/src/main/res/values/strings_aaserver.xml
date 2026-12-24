@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aaserver_description" translatable="false">Starts Android Auto\'s head unit server when the car connects. Headswap opens Android Auto\'s settings, presses the menu item and goes back. It looks at Android Auto only.</string>
+    <string name="aaserver_unlock" translatable="false">Unlock the phone to start Android Auto</string>
+</resources>

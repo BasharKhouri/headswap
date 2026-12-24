@@ -44,6 +44,7 @@ import com.yegorkapomidorka.headswap.aa.PhoneCall
 import com.yegorkapomidorka.headswap.aa.PhoneMicCapture
 import com.yegorkapomidorka.headswap.aa.RefDecoder
 import com.yegorkapomidorka.headswap.aa.VideoGeometry
+import com.yegorkapomidorka.headswap.aaserver.HeadUnitServer
 import com.yegorkapomidorka.headswap.dex.DelegatedDesktopAccess
 import com.yegorkapomidorka.headswap.dex.DelegatedDexConnector
 import com.yegorkapomidorka.headswap.dex.DesktopAudioCapture
@@ -1602,6 +1603,11 @@ class BridgeService : Service() {
             val conn = AaConnector(
                 core, loaded.creds, log,
                 options = { AapOptions(sdProvider = { mode.sdOptions(fullAudio = core.audioViaUsb, densityOverride = densityOverride, carMake = aaPrefs.carMake, marginsAtBottom = bottom) }) },
+                startServer = {
+                    // while the car is reconnecting nobody needs the server yet: keep the text that is on the screen
+                    if (core.hasCarlifeLink) HeadUnitServer.shared.start()?.let { getString(it) }
+                    else core.currentPlaceholderText.takeIf { HeadUnitServer.shared.willStart }
+                },
             )
             AppLog.i("BRIDGE звук по USB: ${if (aaPrefs.usbAudio) "включён (решение по FEATURE_CONFIG ГУ)" else "выключен в UI"}")
             AppLog.i("BRIDGE: AA cert=${loaded.creds.certSet}, grace=${BridgeHost.GRACE_MS} мс")

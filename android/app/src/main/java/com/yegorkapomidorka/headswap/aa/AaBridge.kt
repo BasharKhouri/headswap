@@ -3805,6 +3805,8 @@ class AaConnector(
     private val creds: AapCredentials,
     private val log: (String, Boolean) -> Unit,
     private val options: () -> AapOptions = { AapOptions() },
+    /** Fork: switches the head unit server on. Text for the car's screen, or null if the person has to do it. */
+    private val startServer: () -> String? = { null },
     private val retryMs: Long = 3000,
     private val failures: ServerFailures = AaState.serverFailures,
     private val sessionFactory: (AaVideoSink, AapOptions, (String, Boolean) -> Unit, (String, Boolean) -> Unit) -> AapSession =
@@ -3906,7 +3908,9 @@ class AaConnector(
                 else -> failures.reset()
             }
             // на ГУ «Запустите сервер ГУ» только когда он правда не отвечает; короткий отказ после ByeBye - «Подключаю»
-            if (failures.needsStart()) core.showStatus(core.startServerText)
+            val needsStart = failures.needsStart()
+            val auto = if (needsStart) startServer() else null
+            if (needsStart) core.showStatus(auto ?: core.startServerText)
             if (!s.connected) {
                 if (!unavailableLogged) {
                     log("BRIDGE сервер ГУ Android Auto недоступен (connection refused), повторяю каждые ${retryMs / 1000.0} с", true)
@@ -3918,7 +3922,7 @@ class AaConnector(
                 log("BRIDGE AA-сессия завершена (established=${s.established}, video=${s.videoStarted})", true)
                 AaState.status = "мост: AA отключился"
                 core.onAaEnded(s.established)
-                if (s.established) {
+                if (s.established || auto != null) {
                     bareEofs = 0
                 } else {
                     // сервер принял TCP и сразу закрыл (h224): он жив, частые повторы лишь выкидывают AA на экран. Ждём дольше.
