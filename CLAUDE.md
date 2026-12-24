@@ -1,5 +1,8 @@
 # CLAUDE.md
 
+> Personal fork (BasharKhouri/headswap). `docs/FORK.md` overrides ADR 0002 and the ticket, pull request, merge and release rules below:
+> work goes to this fork only, never to YegorkaPomidorka/headswap.
+
 ## Карта и решения
 
 - `docs/ARCHITECTURE.md` — карта приложения: пакеты, поток данных, флаги ГУ, инварианты, «симптом → куда смотреть».

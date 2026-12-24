@@ -72,7 +72,7 @@ class UpdatePrefs(ctx: Context) {
  */
 object Updater {
     /** Выключатель на случай тестовых веток, которым публичные релизы предлагать нельзя (так было в бетах 4.0). */
-    const val ENABLED = true
+    const val ENABLED = false     // fork: the published APK has another signature and cannot be installed over this one
 
     enum class Step { IDLE, CHECKING, DOWNLOADING, INSTALLING }
 
