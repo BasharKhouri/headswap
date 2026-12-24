@@ -89,6 +89,7 @@ class ServerMenuTest {
     }
 
     private fun FakeAndroidAuto.turnOn(wanted: Boolean = true) = ServerMenu(this, labels).turnOn { wanted }
+    private fun FakeAndroidAuto.turnOff(wanted: Boolean = true) = ServerMenu(this, labels).turnOff { wanted }
 
     @Test
     fun startsAServerThatIsOffAndLeaves() {
@@ -149,6 +150,25 @@ class ServerMenuTest {
             assertEquals(on, aa.serverOn)
             assertEquals("closes the menu, then the page", listOf("More options", "back", "back"), aa.pressed)
             assertNull(aa.window)
+        }
+    }
+
+    @Test
+    fun stopsAServerThatIsOnAndLeaves() {
+        val aa = FakeAndroidAuto(serverOn = true)
+        assertTrue(aa.turnOff())
+        assertFalse(aa.serverOn)
+        assertEquals(listOf("More options", "Stop head unit server", "back"), aa.pressed)
+        assertNull(aa.window)
+    }
+
+    @Test
+    fun doesNotStopWhenItIsOffAlreadyOrATripHasBegun() {
+        for ((on, wanted) in listOf(false to true, true to false)) {
+            val aa = FakeAndroidAuto(serverOn = on)
+            assertFalse(aa.turnOff(wanted))
+            assertEquals(on, aa.serverOn)
+            assertEquals(listOf("More options", "back", "back"), aa.pressed)
         }
     }
 

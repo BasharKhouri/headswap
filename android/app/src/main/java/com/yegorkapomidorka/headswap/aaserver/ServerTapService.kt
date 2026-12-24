@@ -3,11 +3,16 @@ package com.yegorkapomidorka.headswap.aaserver
 import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
 import android.app.LocaleManager
+import android.content.BroadcastReceiver
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
@@ -17,19 +22,31 @@ import java.util.concurrent.Executors
 
 /**
  * Presses the head unit server item in Android Auto's menu: the server's component is not exported, so without root there is
- * no other way to switch it. The system switch for this service is the only switch for the automatic start.
+ * no other way to switch it. The system switch for this service is the only switch for all of this.
  */
 class ServerTapService : AccessibilityService(), HeadUnitServer.Phone {
     private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private val server get() = HeadUnitServer.of(this)
+    private val unlocks = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = server.stopIfOwed()
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        // exported, because the system's lock screen is an app of its own; no other app may send this broadcast
+        registerReceiver(unlocks, IntentFilter(Intent.ACTION_USER_PRESENT), Context.RECEIVER_EXPORTED)
+    }
 
     override fun onServiceConnected() {
         AppLog.init(this)
-        HeadUnitServer.shared.connect(this)
+        server.connect(this)
         log("service on")
     }
 
     override fun onDestroy() {
-        HeadUnitServer.shared.connect(null)
+        unregisterReceiver(unlocks)
+        server.connect(null)
         worker.shutdown()
         log("service off")
         super.onDestroy()
@@ -45,11 +62,18 @@ class ServerTapService : AccessibilityService(), HeadUnitServer.Phone {
 
     override fun turnOn(stillWanted: () -> Boolean) = visit("start") { it.turnOn(stillWanted) }
 
-    private fun visit(name: String, block: (ServerMenu) -> Boolean) = worker.execute {
+    override fun turnOff(stillWanted: () -> Boolean, done: (Boolean) -> Unit) = visit("stop", done) { it.turnOff(stillWanted) }
+
+    override fun later(ms: Long, action: () -> Unit) {
+        main.postDelayed(action, ms)
+    }
+
+    private fun visit(name: String, done: (Boolean) -> Unit = {}, block: (ServerMenu) -> Boolean) = worker.execute {
         val began = SystemClock.elapsedRealtime()
         val pressed = runCatching { block(ServerMenu(AaScreen(), labels())) }
         val result = pressed.fold({ if (it) "pressed" else "not needed" }, { "failed, $it" })
         log("$name: $result, ${SystemClock.elapsedRealtime() - began} ms")
+        done(pressed.isSuccess)
     }
 
     private fun log(line: String) = AppLog.i("AASERVER $line", ui = false)

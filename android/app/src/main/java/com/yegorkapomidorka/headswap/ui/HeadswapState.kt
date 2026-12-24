@@ -346,7 +346,7 @@ object HeadswapStatus {
             versionHangs = AaState.serverFailures.versionHangs,
             serverWorked = serverWorked,
             refusedFresh = AaState.serverFailures.refusedFresh,
-            autoServer = HeadUnitServer.shared.willStart,
+            autoServer = HeadUnitServer.of(ctx).willStart,
         )
     }
 

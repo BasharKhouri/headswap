@@ -125,7 +125,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         syncMode()
         refreshHelpBadge()
         // открыли экран: проверяем сервер ГУ короткой сессией (в режиме «Свой лаунчер» порт 5277 не нужен)
-        if (!desktopMode && !HeadUnitServer.shared.willStart) AaServerCheck.wantAuto()
+        if (!desktopMode && !HeadUnitServer.of(ctx).willStart) AaServerCheck.wantAuto()
         tick()
     }
 

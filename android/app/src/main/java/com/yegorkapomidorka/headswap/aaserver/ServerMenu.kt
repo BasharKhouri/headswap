@@ -32,7 +32,7 @@ class MenuLabels(val more: Label, val start: Label, val stop: Label)
 /** The item was not on the screen in time. Nothing else is pressed after that. */
 class MenuException(message: String) : Exception(message)
 
-/** One visit to Android Auto's settings to press "Start head unit server", the way a person would. */
+/** One visit to Android Auto's settings to switch the head unit server, the way a person would. */
 class ServerMenu(private val screen: Screen, private val labels: MenuLabels) {
     private val deadline = screen.now() + LIMIT_MS
 
@@ -46,6 +46,14 @@ class ServerMenu(private val screen: Screen, private val labels: MenuLabels) {
             on = openMenu()
         }
         tap(labels.start)
+        leave()
+        return true
+    }
+
+    /** False if the server was off already or if a new trip needs it. */
+    fun turnOff(stillWanted: () -> Boolean): Boolean {
+        if (!openMenu() || !stillWanted()) return closeMenu()
+        tap(labels.stop)
         leave()
         return true
     }

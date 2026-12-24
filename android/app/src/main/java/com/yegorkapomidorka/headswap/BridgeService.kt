@@ -1605,8 +1605,8 @@ class BridgeService : Service() {
                 options = { AapOptions(sdProvider = { mode.sdOptions(fullAudio = core.audioViaUsb, densityOverride = densityOverride, carMake = aaPrefs.carMake, marginsAtBottom = bottom) }) },
                 startServer = {
                     // while the car is reconnecting nobody needs the server yet: keep the text that is on the screen
-                    if (core.hasCarlifeLink) HeadUnitServer.shared.start()?.let { getString(it) }
-                    else core.currentPlaceholderText.takeIf { HeadUnitServer.shared.willStart }
+                    if (core.hasCarlifeLink) HeadUnitServer.of(this).start()?.let { getString(it) }
+                    else core.currentPlaceholderText.takeIf { HeadUnitServer.of(this).willStart }
                 },
             )
             AppLog.i("BRIDGE звук по USB: ${if (aaPrefs.usbAudio) "включён (решение по FEATURE_CONFIG ГУ)" else "выключен в UI"}")
@@ -1616,11 +1616,13 @@ class BridgeService : Service() {
                 main.post {
                     core.dispose()      // режим AA ядро не переиспользует: новый хост = новое ядро
                     if (host === ref[0]) host = null
+                    HeadUnitServer.of(this).tripEnded(ref[0])
                     AppLog.i("BRIDGE: AA закрыта полностью")
                     if (session == null && host == null && !linkWaiting && !wifiBMode && !usbToAirPending && dongle == null && !boxOn) finish()
                 }
             })
             ref[0] = h
+            HeadUnitServer.of(this).tripStarted(h)
             h
         } catch (e: AaCertsMissingException) {
             AppLog.e("BRIDGE не стартовал: нет сертификата head unit", e)
