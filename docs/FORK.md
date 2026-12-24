@@ -50,7 +50,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" A
 cd android
 sh gradlew :app:testDebugUnitTest
 sh gradlew :app:assembleRelease
-"$ANDROID_HOME/platform-tools/adb" install -r app/build/outputs/apk/release/app-release.apk
+"$ANDROID_HOME/platform-tools/adb" install --user 0 -r app/build/outputs/apk/release/app-release.apk
 ```
 
 - Certificates: both sets from the README in `android/app/src/main/assets/aa/{jvc,hur}/{cert,key}.pem` (not in git). Without them
@@ -59,6 +59,7 @@ sh gradlew :app:assembleRelease
   `keyPassword` (the same password). Without it the APK is unsigned and cannot be installed. Back up the keystore: with another key
   the app has to be uninstalled first, and its settings are lost.
 - Install release builds only. Debug builds have another signature.
+- `--user 0` is the personal profile. Without it adb also installs the app into a work profile.
 
 ## Merging the original
 
